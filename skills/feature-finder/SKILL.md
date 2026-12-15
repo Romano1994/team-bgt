@@ -48,18 +48,18 @@ Explore 에이전트로 **두 경로를 함께** 검색한다(cst와 bgt를 각�
  */
 ```
 
-- **화면 url**: 주석 `Path`(또는 폴더 경로)를 `C:\workspace\bgt\docs\PMX_메뉴.md`의 `MNU_URL`에서 Grep한다. `MNU_URL`에는 `cst/` 접두사가 붙는다(예: `at/attendance-cwms` ↔ `cst/at/attendance-cwms`). 매칭 행의 `MNU_URL` 원문을 그대로 반환. 미매칭이면 주석 `Path` + `(메뉴 미등록)`.
-- **메뉴 path**: 주석 `Desc`. 없으면 `PMX_메뉴.md`에서 `MNU_NM` → `UPPR_MNU_ID`를 거슬러 상위 `MNU_NM`을 이어 재구성.
+- **화면 url**: 주석 `Path`(또는 폴더 경로)로 `bgt-menu-db` 스킬의 `pmx <경로>` 를 조회한다. DB `URL`에는 `cst/` 접두사가 붙는다(예: `at/attendance-cwms` ↔ `cst/at/attendance-cwms`). 매칭 행의 `URL` 원문을 그대로 반환. 0건이면 주석 `Path` + `(메뉴 미등록)`.
+- **메뉴 path**: 주석 `Desc`. 없으면 같은 조회 결과의 `MENU_PATH`.
 
 #### bgt 화면 (bgt-fe) — cst와 다름, 아래 규칙을 쓴다
 
-bgt 페이지에는 cst식 `Name/Path/Desc` 헤더 블록이 **없다**. 별도 bgt 메뉴 레지스트리도 없다.
+bgt 페이지에는 cst식 `Name/Path/Desc` 헤더 블록이 **없다**. 메뉴는 같은 PMX 메뉴 DB에 `bgt/` 접두사 URL로 등록돼 있다.
 
-- **화면 url**: `bgt-fe/src/pages` 하위 **폴더 경로**를 그대로 쓴다(예: `cm/cntrct-ctrt/cntrct-ctrt-lst`).
-- **메뉴 path / 화면명**: 아래 순서로 확보한다.
-  1. 파일 최상단 `// ASIS: ...` 주석의 **괄호 한글 breadcrumb**을 우선 사용한다.
+- **화면 url**: `bgt-fe/src/pages` 하위 **폴더 경로**(예: `cm/cntrct-ctrt/cntrct-ctrt-lst`)로 `bgt-menu-db` 스킬의 `pmx <경로>` 를 조회해 `URL`(예: `bgt/cm/cntrct-ctrt/cntrct-ctrt-lst`)을 반환한다. 0건이면 폴더 경로 + `(메뉴 미등록)`.
+- **메뉴 path / 화면명**: 위 조회 결과의 `MENU_PATH`·`MNU_NM`을 우선 쓴다. 메뉴 미등록이면 아래 순서로 확보한다.
+  1. 파일 최상단 `// ASIS: ...` 주석의 **괄호 한글 breadcrumb**을 사용한다.
      예: `// ASIS: MPOST.OE.MPMO10110\UCMPMO10110 (수수기성.계약관리 - 리스트)` → `수수기성.계약관리 - 리스트`.
-  2. 그 주석의 **ASIS 화면 코드**(예 `UCMPMO10110`)를 `C:\workspace\bgt\docs\ASIS_메뉴.md`의 `SCREEN_ID`에서 Grep해 `SCREEN_NM`을 얻고, `PSCREEN_ID`를 거슬러 상위 `SCREEN_NM`을 이어 메뉴 path를 보강한다.
+  2. 그 주석의 **ASIS 화면 코드**(예 `UCMPMO10110`)로 `bgt-menu-db` 스킬의 `asis <코드>` 를 조회해 `SCREEN_NM`·`MENU_PATH`로 보강한다.
   3. `// ASIS:` 주석이 없으면 파일의 한글 doc 주석(예 `/** 계약관리 목록 메인 페이지 */`)과 폴더 경로로 화면명을 대신한다.
 
 ### Step 4: 결과 보고 (프로젝트 통합 표)
@@ -79,7 +79,7 @@ bgt 페이지에는 cst식 `Name/Path/Desc` 헤더 블록이 **없다**. 별도 
 - `__components`, `__utils`, `__popup`, `__tabs`, `_utils`, `_components` 하위가 아닌 **각 화면의 `index.tsx`** 기준으로 보고한다. (단 `__popup/*/index.tsx`는 그 자체가 화면이므로 포함한다.)
 - 스코프는 두 프로젝트의 **프론트엔드 페이지**로 한정한다(cst-feature-finder와 동일 범위). `bgt-be` 등 백엔드는 사용자가 요청할 때만 별도 확인한다.
 - 동일 기능이 여러 화면에 있으면 프로젝트별로 모두 나열한다.
-- 사용자가 말한 게 특정 **메뉴명**에 가깝다면, cst는 `PMX_메뉴.md`의 `MNU_NM`, bgt는 `ASIS_메뉴.md`의 `SCREEN_NM`을 직접 검색해 역추적하는 것도 보조 수단으로 쓴다.
+- 사용자가 말한 게 특정 **메뉴명**에 가깝다면, `bgt-menu-db` 스킬의 `pmx <메뉴명>` 으로 `URL`(`cst/…`·`bgt/…` 접두사 제거 = 페이지 폴더)을 얻어 역추적하는 것도 보조 수단으로 쓴다.
 
 ## UIUX 표준 안내 (UI 화면 결과일 때)
 

@@ -48,9 +48,9 @@ Phase 0~8 장기 오케스트레이션이라 중간에 컨텍스트가 compactio
 
 `asis_menu_path`(메뉴 path 또는 화면 코드)를 받아 `/pms-screen-finder` 스킬로 해당 화면 패키지의 로컬 경로를 찾는다. 이 결과 경로를 이후 단계에서 `asis_path`로 사용한다.
 
-- **ASIS 화면을 검색할 때는 화면 레지스트리 파일 `C:\workspace\bgt\docs\ASIS_메뉴.md`를 1순위 출처로 참고한다.** 이 파일은 ASIS 전체 화면을 `SCREEN_NM`(화면명)·`SCREEN_ID`(화면 코드)·`PSCREEN_ID`(상위 화면, 메뉴 트리 재구성)·`SCREEN_URL`(웹 화면 경로)로 등록한 표다(MPOST WinForms 포함). 메뉴 path/화면명/코드 어떤 입력이든 이 파일에서 먼저 화면 코드·URL을 확정한 뒤 PMS 소스에서 경로를 도출한다. (pms-screen-finder의 Step 0이 이 조회를 수행하므로 통상 그 결과를 그대로 받으면 된다.)
+- **ASIS 화면을 검색할 때는 개발 DB 화면 레지스트리(`bgt-menu-db` 스킬의 `asis` 조회)를 1순위 출처로 쓴다.** ASIS 전체 화면의 `SCREEN_NM`(화면명)·`SCREEN_ID`(화면 코드)·`SCREEN_URL`(웹 화면 경로)·`MENU_PATH`(상위 메뉴 경로)를 돌려준다(MPOST WinForms 포함). 메뉴 path/화면명/코드 어떤 입력이든 DB에서 먼저 화면 코드·URL을 확정한 뒤 PMS 소스에서 경로를 도출한다. (pms-screen-finder의 Step 0이 이 조회를 수행하므로 통상 그 결과를 그대로 받으면 된다.)
 - pms-screen-finder가 반환한 패키지 경로·대상 파일(leaf)·구성요소 맵을 Phase 1 분석의 입력으로 삼는다.
-- **screenid = 소스 폴더명**: ASIS_메뉴.md에서 확정한 `SCREEN_ID`는 해당 화면 소스가 든 폴더명과 일치한다. 그 폴더의 `*.designer.cs`(WinForms Designer 생성 파일)를 찾아 AS-IS UI의 기준으로 확보한다 — Phase 1 분석·Phase 3 UI 구현·Phase 4 ① 검증이 공통으로 이 파일을 AS-IS UI 원본으로 참고한다.
+- **screenid = 소스 폴더명**: DB 조회로 확정한 `SCREEN_ID`는 해당 화면 소스가 든 폴더명과 일치한다. 그 폴더의 `*.designer.cs`(WinForms Designer 생성 파일)를 찾아 AS-IS UI의 기준으로 확보한다 — Phase 1 분석·Phase 3 UI 구현·Phase 4 ① 검증이 공통으로 이 파일을 AS-IS UI 원본으로 참고한다.
 - 패키지를 못 찾거나 후보가 여럿이면 결과를 사용자에게 제시해 확정한 뒤 진행한다.
 
 ### Phase 1: ASIS 분석

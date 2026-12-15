@@ -17,7 +17,7 @@ description: BGT 화면 하나를 개발 표준·UIUX 표준·과잉설계 관�
 
 ## Phase 0: 범위 해석
 
-1. **FE 폴더**: 화면 path 앞의 `bgt/`(또는 `com/bgt/`)를 떼고 `bgt-fe/src/pages/{나머지}` 로 매핑한다. 예: `bgt/cm/cntrct-bid/cntrct-bid-dtl` → `bgt-fe/src/pages/cm/cntrct-bid/cntrct-bid-dtl`(leaf). 한글 메뉴 path면 먼저 `docs/PMX_메뉴.md`(표: `MNU_NM`·`MNU_URL`·`UPPR_MNU_ID`)에서 `MNU_URL`을 확정해 위와 같이 매핑한다. `leaf` = 경로의 마지막 세그먼트.
+1. **FE 폴더**: 화면 path 앞의 `bgt/`(또는 `com/bgt/`)를 떼고 `bgt-fe/src/pages/{나머지}` 로 매핑한다. 예: `bgt/cm/cntrct-bid/cntrct-bid-dtl` → `bgt-fe/src/pages/cm/cntrct-bid/cntrct-bid-dtl`(leaf). 한글 메뉴 path면 먼저 `bgt-menu-db` 스킬의 `pmx <마지막 메뉴명>` 으로 개발 DB를 조회해 `MENU_PATH`가 맞는 행의 `URL`을 확정하고 위와 같이 매핑한다. `leaf` = 경로의 마지막 세그먼트.
 2. **FE 검사 범위** = leaf 폴더 + **그룹(부모) 공유 `_components`/`_utils`**(있으면). 공유 컴포넌트에 위반이 자주 있으므로 포함한다.
 3. **BE 슬라이스**(관례): 그룹명에서 `-`를 뗀다. `cm/cntrct-bid` → `bgt-be/src/main/java/com/amxis/bgt/cm/cntrctbid` + `bgt-be/src/main/resources/sql/primary/core/cm/cntrctbid/*.xml`. `Glob`으로 존재 확인한다. 없거나 애매하면 `codebase-locator`로 해당 화면의 be 파일을 찾는다. 그래도 없으면 BE는 `해당 없음`으로 둔다(FE 전용 화면).
 

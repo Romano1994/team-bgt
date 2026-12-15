@@ -37,10 +37,10 @@ TOBE 화면에서 ASIS 원본을 역추적한다. (`feature-finder`의 bgt→ASI
 
 1. BGT 화면 파일 최상단 **`// ASIS: ...` 주석**에서 ASIS 화면코드·breadcrumb를 확보한다.
    예: `// ASIS: MPOST.OE.MPMO10110\UCMPMO10110 (수수기성.계약관리 - 리스트)`.
-2. 주석이 없으면 `docs/ASIS_메뉴.md`에서 화면명(`SCREEN_NM`)으로 역검색해 `SCREEN_ID`/`SCREEN_URL`을 얻는다.
+2. 주석이 없으면 `bgt-menu-db` 스킬의 `asis <화면명>` 으로 개발 DB를 조회해 `SCREEN_ID`/`SCREEN_URL`을 얻는다(`MENU_PATH`로 후보를 좁힌다).
 3. 확보한 화면코드로 ASIS 패키지 경로를 확정한다:
    - **PMS**: `pms-screen-finder` 절차(Step 2A 코드 매칭 → Step 3 패키지 도출).
-   - **TEMS**: `docs/ASIS_메뉴.md`에 없을 수 있으므로 `C:\workspace\bgt\TEMS`(Biz/CS/*.xml)에서 화면명·기능 키워드로 소스 검색.
+   - **TEMS**: 위 DB 조회에 없을 수 있으므로 `C:\workspace\bgt\TEMS`(Biz/CS/*.xml)에서 화면명·기능 키워드로 소스 검색.
 
 > **🛑 중단 조건** — 위 1~3으로 ASIS 화면(패키지·대상 파일)을 특정하지 못하면 **여기서 멈춘다.** 아래를 보고하고 종료한다:
 > - "ASIS 화면을 찾을 수 없습니다."

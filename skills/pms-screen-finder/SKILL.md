@@ -10,8 +10,8 @@ description: 사용자가 ASIS PMS의 메뉴 path(예 "PMS > 예산/내역 > 도
 ASIS PMS의 **메뉴 path(breadcrumb)** 또는 **화면 코드**를 받아, `C:\workspace\bgt\PMS` 전체에서 그에 맞는 **화면 패키지의 로컬 경로**를 찾아 반환한다.
 
 핵심 전제 (확인됨):
-- **1순위 출처: 화면 레지스트리 파일 `C:\workspace\bgt\docs\ASIS_메뉴.md`.** ASIS 전체 화면이 파이프 구분 표(`TLIST_ID|SYSTEM_ID|SCREEN_ID|PSCREEN_ID|SCREEN_NM|SCREEN_URL|SCREEN_URL_E|HELP_URL`)로 등록돼 있다. `SCREEN_NM`(화면명)·`SCREEN_ID`(화면 코드)·`PSCREEN_ID`(상위 화면 → 메뉴 트리 재구성)·`SCREEN_URL`(웹 화면 상대경로)를 담는다. 메뉴 path·화면명·화면 코드 어떤 입력이든 **이 파일에서 먼저 화면 코드/URL을 확정**한 뒤 PMS 소스에서 경로를 도출한다. (MPOST WinForms 화면도 `SYSTEM_ID=TPMS`로 포함됨.)
-- 위 파일에 없거나 매칭이 불확실할 때만 소스 기반 보조 검색을 쓴다: **breadcrumb의 마지막 세그먼트(leaf) = 화면 제목**이고, 화면 제목은 소스에 들어 있다(`<h3>`, 페이지 헤더, `this.Text=`, 캡션 등). (PMS 소스 자체에는 정적 메뉴 트리가 없어 breadcrumb 직접 매핑은 레지스트리 파일로만 가능하다.)
+- **1순위 출처: 개발 DB 화면 레지스트리(`PMSPLUS.HJPTL005`) — `bgt-menu-db` 스킬의 `asis` 조회.** `SCREEN_NM`(화면명)·`SCREEN_ID`(화면 코드)·`SCREEN_URL`(웹 화면 상대경로)·`MENU_PATH`(상위 메뉴 경로)를 돌려준다. 메뉴 path·화면명·화면 코드 어떤 입력이든 **DB에서 먼저 화면 코드/URL을 확정**한 뒤 PMS 소스에서 경로를 도출한다. (MPOST WinForms 화면도 `SYSTEM_ID=TPMS`로 포함됨.) `docs/ASIS_메뉴.md` 스냅샷은 쓰지 않는다.
+- DB에 없거나 매칭이 불확실할 때만 소스 기반 보조 검색을 쓴다: **breadcrumb의 마지막 세그먼트(leaf) = 화면 제목**이고, 화면 제목은 소스에 들어 있다(`<h3>`, 페이지 헤더, `this.Text=`, 캡션 등). (PMS 소스 자체에는 정적 메뉴 트리가 없어 breadcrumb 직접 매핑은 레지스트리 DB로만 가능하다.)
 - **화면 코드**(MPMC10001 등)는 폴더·파일명에 그대로 박혀 있어 가장 정확하게 매칭된다.
 
 ## 입력
@@ -21,16 +21,16 @@ ASIS PMS의 **메뉴 path(breadcrumb)** 또는 **화면 코드**를 받아, `C:\
 
 ## 절차
 
-### Step 0: 화면 레지스트리 조회 (1순위, 항상 먼저)
+### Step 0: 화면 레지스트리 DB 조회 (1순위, 항상 먼저)
 
-`C:\workspace\bgt\docs\ASIS_메뉴.md`에서 입력을 먼저 매칭한다.
+`bgt-menu-db` 스킬로 `asis <키워드>`를 조회한다(부분 일치, `SCREEN_ID`·`SCREEN_NM`·`SCREEN_URL` 모두 검색).
 
-- **메뉴 path / 화면명 입력**: leaf(마지막 세그먼트)를 `SCREEN_NM` 컬럼에서 Grep한다. 표기 변형 주의 — 일부 메뉴명 끝에 `ⁿ` 등 마커가 붙으므로 **부분 일치**로 검색한다(예: `도급계약관리`). 부모 세그먼트가 모호하면 `PSCREEN_ID`를 거슬러 올라가 메뉴 트리를 재구성해 후보를 좁힌다.
-- **화면 코드 입력**: `SCREEN_ID`에서 직접 매칭한다.
+- **메뉴 path / 화면명 입력**: leaf(마지막 세그먼트)로 조회한다. 일부 메뉴명 끝에 `ⁿ` 등 마커가 붙어 있어도 부분 일치라 걸린다. 후보가 여럿이면 결과의 `MENU_PATH`를 입력의 부모 세그먼트와 대조해 좁힌다.
+- **화면 코드 입력**: 코드로 조회해 `SCREEN_ID`가 일치하는 행을 고른다.
 - 매칭되면 `SCREEN_ID`(= 화면 코드)와 `SCREEN_URL`을 확보한다.
   - `SCREEN_URL`이 있으면(웹 화면) 상대경로 `/PMS.WEB/PMS.WEB.{모듈}/{코드}.aspx`가 모듈 폴더와 대상 파일을 거의 그대로 알려준다 → **Step 3**로 바로 간다.
   - `SCREEN_URL`이 비어 있으면(MPOST WinForms 등) 확보한 **화면 코드로 Step 2A**(코드 매칭)를 수행한다.
-- **이 파일에서 못 찾으면** Step 1(입력 판별) → Step 2B(소스 제목 검색)로 폴백한다.
+- **DB에서 못 찾으면(0건)** Step 1(입력 판별) → Step 2B(소스 제목 검색)로 폴백한다.
 
 ### Step 1: 입력 판별
 
@@ -86,7 +86,7 @@ ASIS PMS의 **메뉴 path(breadcrumb)** 또는 **화면 코드**를 받아, `C:\
 
 ## 비용·주의
 
-- **레지스트리 파일(`ASIS_메뉴.md`) 조회가 가장 싸고 정확하다** — 단일 파일 Grep 1회로 화면 코드/URL이 나오면 PMS 전체 검색을 건너뛴다. 항상 Step 0을 먼저 시도한다.
+- **레지스트리 DB 조회(`bgt-menu-db asis`)가 가장 싸고 정확하다** — 조회 1회로 화면 코드/URL이 나오면 PMS 전체 검색을 건너뛴다. 항상 Step 0을 먼저 시도한다. 접속정보 파일이 없어 실패하면 사용자에게 알리고 Step 1 소스 검색으로 폴백한다.
 - 한글 제목 검색(폴백)은 PMS 전체 ripgrep 1회(콜드 ~10–20초, 이후 캐시로 빠름) + 후보 1~3개 파일 확인이면 끝난다. **자원 소비 적음.**
 - 메뉴 라벨과 화면 내 제목이 다르면 leaf로 못 찾을 수 있다 → 공백/유사어 변형, 부모 세그먼트를 병행한다.
 - MPOST는 동일 화면이 `01.Project\MPOST_APP`, `WebApp`, `MPOST Smart Client Framework`에 중복 존재한다 → `01.Project\MPOST_APP`을 대표로 보고하고 나머지는 "중복 사본"으로만 표기한다.

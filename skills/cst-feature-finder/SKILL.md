@@ -7,7 +7,7 @@ description: 사용자가 설명하는 기능이 cst 프로젝트(cst/cst-fe/src
 
 ## 목적
 
-사용자가 설명하는 기능이 `cst/cst-fe/src/pages` 내 어느 화면에서 사용되고 있는지 찾아, 파일 경로와 화면 url(`PMX_메뉴.md`의 `MNU_URL`), 메뉴 path를 반환한다.
+사용자가 설명하는 기능이 `cst/cst-fe/src/pages` 내 어느 화면에서 사용되고 있는지 찾아, 파일 경로와 화면 url(개발 DB PMX 메뉴의 `URL`), 메뉴 path를 반환한다.
 
 ## 절차
 
@@ -43,18 +43,18 @@ Explore 에이전트를 spawning하여 `cst/cst-fe/src/pages` 전체를 검색�
  */
 ```
 
-**메뉴 레지스트리 파일 `C:\workspace\bgt\docs\PMX_메뉴.md`**는 PMX 전체 메뉴를 파이프 구분 표(주요 컬럼 `MNU_NM`=메뉴명, `MNU_URL`=경로, `UPPR_MNU_ID`=상위 메뉴 ID, `MNU_LV_NO`=레벨)로 등록한 정적 출처다. 화면 url 과 메뉴 path 는 이 파일을 기준으로 결정한다.
+화면 url 과 메뉴 path 는 **개발 DB의 PMX 메뉴**를 `bgt-menu-db` 스킬로 조회해 결정한다(`docs/PMX_메뉴.md` 스냅샷은 쓰지 않는다).
 
 #### 화면 url (반환 항목)
 
-- 화면 route(주석 `Path` 또는 파일 폴더 경로)를 `PMX_메뉴.md`의 `MNU_URL`에서 Grep한다. `MNU_URL`에는 `cst/` 접두사가 붙으므로(예: 페이지 `at/attendance-cwms` ↔ `MNU_URL = cst/at/attendance-cwms`) 접두사를 고려해 매칭한다.
-- 매칭된 행의 `MNU_URL` 원문(예: `cst/at/attendance-cwms`)을 **그대로 화면 url로 반환**한다.
-- `PMX_메뉴.md`에 매칭되는 행이 없으면 주석의 `Path` 값을 화면 url로 대신 쓰고 표에 `(메뉴 미등록)`을 덧붙인다.
+- 화면 route(주석 `Path` 또는 파일 폴더 경로)로 `bgt-menu-db` 스킬의 `pmx <경로>` 를 조회한다. DB `URL`에는 `cst/` 접두사가 붙지만(예: 페이지 `at/attendance-cwms` ↔ `URL = cst/at/attendance-cwms`) 부분 일치라 접두사 없이 조회하면 된다.
+- 매칭된 행의 `URL` 원문(예: `cst/at/attendance-cwms`)을 **그대로 화면 url로 반환**한다.
+- 0건이면 주석의 `Path` 값을 화면 url로 대신 쓰고 표에 `(메뉴 미등록)`을 덧붙인다.
 
 #### 메뉴 path
 
 - 주석에 `Desc` 필드가 있으면 그 값을 메뉴 path로 쓴다.
-- 없으면 위에서 매칭한 `MNU_URL` 행의 `MNU_NM`에서 시작해 `UPPR_MNU_ID`를 거슬러 올라가며 상위 행의 `MNU_NM`을 이어 메뉴 path를 만든다(예: `시공 > 출역관리 > 출역등록/집계`).
+- 없으면 위 조회 결과의 `MENU_PATH`(예: `인력 > 통합출역 > 근로자 퇴직공제`)를 쓴다.
 - `menu.ts`가 있으면 보조로 함께 참고한다.
 
 ### Step 4: 결과 보고
@@ -64,8 +64,8 @@ Explore 에이전트를 spawning하여 `cst/cst-fe/src/pages` 전체를 검색�
 | `cst/cst-fe/src/pages/at/attendance-cwms/index.tsx` | cst/at/attendance-cwms | 시공 > 통합출역 > 출역보고서 > 근로자 퇴직공제 | 그리드 하단 출력 버튼 |
 | ... | ... | ... | ... |
 
-- **화면 url**: `C:\workspace\bgt\docs\PMX_메뉴.md`의 `MNU_URL` 값(Step 3 매칭 결과). 미등록 시 주석 `Path` + `(메뉴 미등록)`.
-- **메뉴 path**: 주석의 `Desc` 필드(없으면 `PMX_메뉴.md`로 재구성)
+- **화면 url**: DB 조회 `URL` 값(Step 3 매칭 결과). 미등록 시 주석 `Path` + `(메뉴 미등록)`.
+- **메뉴 path**: 주석의 `Desc` 필드(없으면 DB 조회 `MENU_PATH`)
 - **사용 위치**: 코드가 아닌 화면 관점의 위치. 아래 용어를 사용한다.
   - 검색 영역, 그리드(목록), 상세 폼, 모달, 탭, 툴바/버튼 영역, 헤더, 푸터
   - 예: "검색 영역 - 프로젝트 선택", "그리드 행 클릭 후 상세 폼", "저장 버튼 클릭 시 승인 모달"
@@ -78,7 +78,7 @@ Explore 에이전트를 spawning하여 `cst/cst-fe/src/pages` 전체를 검색�
 - `__components`, `__utils` 하위 파일이 아닌 **각 화면의 `index.tsx`** 기준으로 보고한다.
 - `node_modules` 는 검색에서 제외한다.
 - 동일 기능이 여러 화면에 있으면 모두 나열한다.
-- 사용자가 말한 기능이 특정 **메뉴명**에 가깝다면, `C:\workspace\bgt\docs\PMX_메뉴.md`의 `MNU_NM`을 직접 검색해 `MNU_URL`(→ `cst/` 접두사 제거 후 cst 페이지 폴더)로 화면을 역추적하는 것도 보조 탐색 수단으로 활용한다.
+- 사용자가 말한 기능이 특정 **메뉴명**에 가깝다면, `bgt-menu-db` 스킬의 `pmx <메뉴명>` 으로 `URL`(→ `cst/` 접두사 제거 후 cst 페이지 폴더)을 얻어 화면을 역추적하는 것도 보조 탐색 수단으로 활용한다.
 
 ## UIUX 표준 안내 (UI 화면 결과일 때)
 

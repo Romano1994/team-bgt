@@ -1,9 +1,18 @@
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.sql.*;
+import java.util.Arrays;
+import java.util.Base64;
 import java.util.Properties;
+import javax.crypto.Cipher;
+import javax.crypto.Mac;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.IvParameterSpec;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
 
-// 메뉴·화면 조회 전용(SELECT). 접속정보는 ~/.claude/bgt-db.properties 에서 읽는다(공개 레포에 두지 않음).
+// 메뉴·화면 조회 전용(SELECT). 접속정보는 ~/.claude/bgt-key.properties 에서 읽는다(공개 레포에 두지 않음).
 public class MenuDb {
   // ASIS 화면 레지스트리(구 docs/ASIS_메뉴.md 원본). 메뉴 path 는 PSCREEN_ID→SCREEN_ID 로 거슬러 만든다.
   static final String ASIS =
@@ -29,6 +38,27 @@ public class MenuDb {
           + "  and (upper(m.mnu_id) like ? or upper(m.mnu_nm) like ? or upper(coalesce(p.url, m.mnu_url)) like ? or upper(m.prgm_id) like ?)"
           + " order by m.mnu_id fetch first 100 rows only";
 
+  // ENC(base64(salt16|iv16|암호문|hmac32)) → 평문, 그 외 값은 그대로. 키는 환경변수 BGT_DB_KEY(파일·레포 밖).
+  // 암호화는 같은 폴더 bgt-db-crypt.ps1 (PBKDF2-SHA256 20만회 → AES-256-CBC + HMAC-SHA256).
+  static String dec(String v) throws Exception {
+    if (v == null || !v.startsWith("ENC(") || !v.endsWith(")")) return v;
+    String key = System.getenv("BGT_DB_KEY");
+    if (key == null || key.isEmpty())
+      throw new IllegalStateException("NO_KEY: 환경변수 BGT_DB_KEY 없음 — 등록한 뒤 터미널·Claude Code 를 다시 시작하세요");
+    byte[] b = Base64.getDecoder().decode(v.substring(4, v.length() - 1));
+    byte[] k = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        .generateSecret(new PBEKeySpec(key.toCharArray(), Arrays.copyOfRange(b, 0, 16), 200000, 512)).getEncoded();
+    Mac mac = Mac.getInstance("HmacSHA256");
+    mac.init(new SecretKeySpec(k, 32, 32, "HmacSHA256"));
+    mac.update(b, 0, b.length - 32);
+    // 키가 다르면 여기서 멈춘다 — 틀린 비밀번호로 DB 에 로그인 시도(계정 잠금)하지 않게
+    if (!MessageDigest.isEqual(mac.doFinal(), Arrays.copyOfRange(b, b.length - 32, b.length)))
+      throw new IllegalStateException("BAD_KEY: BGT_DB_KEY 가 파일을 암호화한 키와 다릅니다");
+    Cipher c = Cipher.getInstance("AES/CBC/PKCS5Padding");
+    c.init(Cipher.DECRYPT_MODE, new SecretKeySpec(k, 0, 32, "AES"), new IvParameterSpec(b, 16, 16));
+    return new String(c.doFinal(b, 32, b.length - 64), StandardCharsets.UTF_8);
+  }
+
   public static void main(String[] a) throws Exception {
     // 콘솔 기본 인코딩이면 한글이 깨져 UTF-8 바이트로 직접 쓴다
     PrintStream out = new PrintStream(new FileOutputStream(FileDescriptor.out), true, "UTF-8");
@@ -37,7 +67,7 @@ public class MenuDb {
       err.println("usage: menu-db asis|pmx <키워드>");
       System.exit(2);
     }
-    File f = new File(System.getProperty("user.home"), ".claude/bgt-db.properties");
+    File f = new File(System.getProperty("user.home"), ".claude/bgt-key.properties");
     if (!f.isFile()) {
       err.println("접속정보 파일 없음: " + f + "\n형식:\nurl=jdbc:oracle:thin:@<host>:<port>/<service>"
           + "\nasis.user=\nasis.password=\npmx.user=\npmx.password=");
@@ -49,7 +79,12 @@ public class MenuDb {
     }
     Properties p = new Properties();
     p.put("user", cfg.getProperty(a[0] + ".user"));
-    p.put("password", cfg.getProperty(a[0] + ".password"));
+    try {
+      p.put("password", dec(cfg.getProperty(a[0] + ".password")));
+    } catch (IllegalStateException e) {
+      err.println(e.getMessage());
+      System.exit(3);
+    }
     // 한글 Windows 사용자명이면 osuser 검증에서 접속 거부(ORA-18958/17190) → ASCII 로 고정
     p.put("v$session.osuser", "menu-db");
     p.put("v$session.program", "menu-db");

@@ -32,7 +32,7 @@ bash "${CLAUDE_SKILL_DIR}/menu-db.sh" pmx  <키워드>   # PMX 메뉴 (PMX.TB_CO
 
 ## 처음 쓸 때 (접속정보)
 
-접속정보는 공개 레포에 두지 않고 사람마다 `~/.claude/bgt-db.properties` 에 둔다. 파일이 없으면 스크립트가 형식을 안내하고 종료한다(exit 3) — 그때는 사용자에게 아래 파일을 만들어 달라고 요청한다(값은 팀 내부 공유본 사용).
+접속정보는 공개 레포에 두지 않고 사람마다 `~/.claude/bgt-key.properties` 에 둔다. 파일이 없으면 스크립트가 형식을 안내하고 종료한다(exit 3) — 그때는 사용자에게 아래 파일을 만들어 달라고 요청한다(값은 팀 내부 공유본 사용).
 
 ```properties
 url=jdbc:oracle:thin:@<host>:<port>/<service>
@@ -41,6 +41,9 @@ asis.password=
 pmx.user=
 pmx.password=
 ```
+
+- `*.password` 값은 평문 대신 `ENC(...)` 로 둘 수 있다(공유본은 암호화본). 복호화 키는 파일·레포 밖 **사용자 환경변수 `BGT_DB_KEY`**(팀 패스프레이즈, 메신저가 아닌 경로로 전달)이고 스크립트가 알아서 푼다. `NO_KEY`(환경변수 없음)·`BAD_KEY`(키 불일치)로 끝나면(exit 3) DB 접속을 시도하지 않은 것이다 — 재시도하지 말고 사용자에게 키 등록을 요청한다(등록 후 터미널·Claude Code 재시작).
+- 평문 값을 암호화: `powershell -File bgt-db-crypt.ps1`(파일의 평문 `*.password` 를 제자리에서 `ENC(...)` 로 바꾼다). 다른 스크립트에서 값이 필요하면 `-Get <키>` 로 받아 변수·환경변수로만 넘기고 출력하지 않는다.
 
 - java 는 `JAVA_HOME` → PATH → `~/.jdks/*` 순으로 찾는다(JDK 11+). ojdbc 는 bgt-be gradle 캐시(`~/.gradle/caches/.../com.oracle.database.jdbc`)에서 찾는다 — 없으면 bgt-be 를 한 번 빌드한다.
 - 쓰기(INSERT/UPDATE/DELETE 등) 쿼리는 이 스킬로 실행하지 않는다.
